@@ -1,0 +1,597 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RainbowMenu"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local rainbowEnabled = true
+local espEnabled = false
+local fastClickEnabled = false
+local headlessEnabled = false
+local clickDelay = 0.08
+local espObjects = {}
+
+local function rainbow()
+	return Color3.fromHSV((os.clock() * 0.15) % 1, 1, 1)
+end
+
+local function getHumanoid()
+	local char = player.Character
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function getTool()
+	local char = player.Character
+	return char and char:FindFirstChildOfClass("Tool")
+end
+
+-- OPEN BUTTON
+local open = Instance.new("TextButton")
+open.Size = UDim2.fromOffset(55,55)
+open.Position = UDim2.new(0,20,0.5,-27)
+open.Text = "⚡"
+open.TextScaled = true
+open.Font = Enum.Font.GothamBold
+open.TextColor3 = Color3.new(1,1,1)
+open.BackgroundColor3 = Color3.fromRGB(255,0,0)
+open.Parent = gui
+
+Instance.new("UICorner",open).CornerRadius = UDim.new(1,0)
+
+-- MENU
+local menu = Instance.new("Frame")
+menu.Size = UDim2.fromOffset(390,500)
+menu.Position = UDim2.new(.5,-195,.5,-250)
+menu.BackgroundColor3 = Color3.fromRGB(20,20,25)
+menu.Visible = false
+menu.Parent = gui
+
+Instance.new("UICorner",menu).CornerRadius = UDim.new(0,18)
+
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 3
+stroke.Parent = menu
+
+-- TITLE
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,55)
+title.BackgroundTransparency = 1
+title.Text = "🌈 RAINBOW MENU"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = Color3.new(1,1,1)
+title.Parent = menu
+
+-- TABS
+local tabs = Instance.new("Frame")
+tabs.Size = UDim2.new(1,-20,0,45)
+tabs.Position = UDim2.fromOffset(10,60)
+tabs.BackgroundTransparency = 1
+tabs.Parent = menu
+
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+tabLayout.Padding = UDim.new(0,3)
+tabLayout.Parent = tabs
+
+local pages = {}
+
+local function createPage()
+	local page = Instance.new("Frame")
+	page.Size = UDim2.new(1,-20,1,-125)
+	page.Position = UDim2.fromOffset(10,110)
+	page.BackgroundTransparency = 1
+	page.Visible = false
+	page.Parent = menu
+
+	pages[#pages + 1] = page
+	return page
+end
+
+local main = createPage()
+local playerPage = createPage()
+local visual = createPage()
+local combat = createPage()
+local head = createPage()
+local settings = createPage()
+
+local function createTab(text,page)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(60,40)
+	b.Text = text
+	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.TextColor3 = Color3.new(1,1,1)
+	b.BackgroundColor3 = Color3.fromRGB(40,40,50)
+	b.Parent = tabs
+
+	Instance.new("UICorner",b).CornerRadius = UDim.new(0,10)
+
+	b.MouseButton1Click:Connect(function()
+		for _,p in ipairs(pages) do
+			p.Visible = false
+		end
+
+		page.Visible = true
+	end)
+end
+
+createTab("MAIN",main)
+createTab("PLAYER",playerPage)
+createTab("VISUAL",visual)
+createTab("COMBAT",combat)
+createTab("HEAD",head)
+createTab("SET",settings)
+
+main.Visible = true
+
+-- BUTTON
+local function button(parent,text,y,callback)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1,0,0,42)
+	b.Position = UDim2.fromOffset(0,y)
+	b.Text = text
+	b.TextSize = 17
+	b.Font = Enum.Font.GothamBold
+	b.TextColor3 = Color3.new(1,1,1)
+	b.BackgroundColor3 = Color3.fromRGB(40,40,50)
+	b.Parent = parent
+
+	Instance.new("UICorner",b).CornerRadius = UDim.new(0,10)
+
+	b.MouseButton1Click:Connect(callback)
+
+	return b
+end
+
+-- INPUT BOX
+local function inputBox(parent,placeholder,y)
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1,0,0,42)
+	box.Position = UDim2.fromOffset(0,y)
+	box.PlaceholderText = placeholder
+	box.Text = ""
+	box.TextSize = 17
+	box.Font = Enum.Font.GothamBold
+	box.TextColor3 = Color3.new(1,1,1)
+	box.PlaceholderColor3 = Color3.fromRGB(170,170,170)
+	box.BackgroundColor3 = Color3.fromRGB(40,40,50)
+	box.ClearTextOnFocus = false
+	box.Parent = parent
+
+	Instance.new("UICorner",box).CornerRadius = UDim.new(0,10)
+
+	return box
+end
+
+--------------------------------------------------
+-- MAIN
+--------------------------------------------------
+
+local speedBox = inputBox(main,"Enter Speed",0)
+
+button(main,"SET SPEED",50,function()
+	local value = tonumber(speedBox.Text)
+	local hum = getHumanoid()
+
+	if value and hum then
+		hum.WalkSpeed = math.clamp(value,0,500)
+	end
+end)
+
+local jumpBox = inputBox(main,"Enter JumpPower",100)
+
+button(main,"SET JUMP",150,function()
+	local value = tonumber(jumpBox.Text)
+	local hum = getHumanoid()
+
+	if value and hum then
+		hum.UseJumpPower = true
+		hum.JumpPower = math.clamp(value,0,500)
+	end
+end)
+
+local viewBox = inputBox(main,"Enter View Distance",200)
+
+button(main,"SET VIEW DISTANCE",250,function()
+	local value = tonumber(viewBox.Text)
+
+	if value then
+		value = math.clamp(value,100,100000)
+
+		Lighting.FogEnd = value
+
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera.MaxZoomDistance = math.clamp(value,128,100000)
+		end
+	end
+end)
+
+button(main,"Respawn",300,function()
+	player:LoadCharacter()
+end)
+
+button(main,"Rejoin Server",350,function()
+	TeleportService:Teleport(game.PlaceId,player)
+end)
+
+button(main,"Reset Character",400,function()
+	if player.Character then
+		player.Character:BreakJoints()
+	end
+end)
+
+--------------------------------------------------
+-- PLAYER
+--------------------------------------------------
+
+button(playerPage,"WalkSpeed Reset",0,function()
+	local hum = getHumanoid()
+
+	if hum then
+		hum.WalkSpeed = 16
+	end
+end)
+
+button(playerPage,"JumpPower Reset",50,function()
+	local hum = getHumanoid()
+
+	if hum then
+		hum.UseJumpPower = true
+		hum.JumpPower = 50
+	end
+end)
+
+--------------------------------------------------
+-- VISUAL / ESP
+--------------------------------------------------
+
+local function removeESP(plr)
+	if espObjects[plr] then
+		espObjects[plr]:Destroy()
+		espObjects[plr] = nil
+	end
+end
+
+local function addESP(plr)
+	if plr == player or not espEnabled then
+		return
+	end
+
+	removeESP(plr)
+
+	local character = plr.Character
+	if not character then
+		return
+	end
+
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "PlayerESP"
+	highlight.Adornee = character
+	highlight.FillTransparency = 1
+	highlight.OutlineTransparency = 0
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	highlight.Parent = character
+
+	espObjects[plr] = highlight
+end
+
+local function updateESP()
+	for _,plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then
+			if espEnabled then
+				addESP(plr)
+			else
+				removeESP(plr)
+			end
+		end
+	end
+end
+
+local espButton
+
+espButton = button(
+	visual,
+	"Player ESP: OFF",
+	0,
+	function()
+		espEnabled = not espEnabled
+
+		espButton.Text =
+			espEnabled and "Player ESP: ON"
+			or "Player ESP: OFF"
+
+		updateESP()
+	end
+)
+
+button(visual,"Rainbow Character",50,function()
+	local char = player.Character
+	if not char then return end
+
+	for _,v in ipairs(char:GetDescendants()) do
+		if v:IsA("BasePart") then
+			v.Color = rainbow()
+		end
+	end
+end)
+
+button(visual,"FullBright",100,function()
+	Lighting.Brightness = 3
+	Lighting.ClockTime = 14
+	Lighting.FogEnd = 100000
+end)
+
+button(visual,"Normal Lighting",150,function()
+	Lighting.Brightness = 2
+	Lighting.ClockTime = 14
+	Lighting.FogEnd = 1000
+end)
+
+--------------------------------------------------
+-- COMBAT
+--------------------------------------------------
+
+local fastButton = button(
+	combat,
+	"Fast Click: OFF",
+	0,
+	function()
+		fastClickEnabled = not fastClickEnabled
+
+		fastButton.Text =
+			fastClickEnabled and "Fast Click: ON"
+			or "Fast Click: OFF"
+	end
+)
+
+local speedButton = button(
+	combat,
+	"Click Speed: 0.08s",
+	50,
+	function()
+		local speeds = {
+			0.20,
+			0.15,
+			0.10,
+			0.08,
+			0.05
+		}
+
+		local index = 1
+
+		for i,v in ipairs(speeds) do
+			if math.abs(v-clickDelay) < 0.001 then
+				index = i
+				break
+			end
+		end
+
+		index += 1
+
+		if index > #speeds then
+			index = 1
+		end
+
+		clickDelay = speeds[index]
+		speedButton.Text = "Click Speed: "..clickDelay.."s"
+	end
+)
+
+button(combat,"Reset Combat",100,function()
+	fastClickEnabled = false
+	clickDelay = 0.08
+
+	fastButton.Text = "Fast Click: OFF"
+	speedButton.Text = "Click Speed: 0.08s"
+end)
+
+task.spawn(function()
+	while gui.Parent do
+		if fastClickEnabled then
+			local currentTool = getTool()
+
+			if currentTool then
+				currentTool:Activate()
+			end
+
+			task.wait(clickDelay)
+		else
+			task.wait(0.1)
+		end
+	end
+end)
+
+--------------------------------------------------
+-- HEAD
+--------------------------------------------------
+
+local headlessButton
+
+local function setHeadless(enabled)
+	local char = player.Character
+	if not char then return end
+
+	local headPart = char:FindFirstChild("Head")
+	if not headPart then return end
+
+	local face = headPart:FindFirstChild("face")
+
+	if enabled then
+		headPart.LocalTransparencyModifier = 1
+
+		if face and face:IsA("Decal") then
+			face.Transparency = 1
+		end
+	else
+		headPart.LocalTransparencyModifier = 0
+
+		if face and face:IsA("Decal") then
+			face.Transparency = 0
+		end
+	end
+end
+
+headlessButton = button(
+	head,
+	"Headless: OFF",
+	0,
+	function()
+		headlessEnabled = not headlessEnabled
+
+		headlessButton.Text =
+			headlessEnabled and "Headless: ON"
+			or "Headless: OFF"
+
+		setHeadless(headlessEnabled)
+	end
+)
+
+button(head,"Reset Head",50,function()
+	headlessEnabled = false
+	headlessButton.Text = "Headless: OFF"
+	setHeadless(false)
+end)
+
+--------------------------------------------------
+-- SETTINGS
+--------------------------------------------------
+
+local rainbowButton
+
+rainbowButton = button(
+	settings,
+	"Rainbow: ON",
+	0,
+	function()
+		rainbowEnabled = not rainbowEnabled
+
+		rainbowButton.Text =
+			rainbowEnabled and "Rainbow: ON"
+			or "Rainbow: OFF"
+	end
+)
+
+button(settings,"Close Menu",50,function()
+	menu.Visible = false
+end)
+
+--------------------------------------------------
+-- PLAYER EVENTS
+--------------------------------------------------
+
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function()
+		task.wait(0.5)
+
+		if espEnabled then
+			addESP(plr)
+		end
+	end)
+end)
+
+Players.PlayerRemoving:Connect(function(plr)
+	removeESP(plr)
+end)
+
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+
+	if headlessEnabled then
+		setHeadless(true)
+	end
+end)
+
+--------------------------------------------------
+-- RAINBOW + ESP
+--------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+	if rainbowEnabled then
+		local c = rainbow()
+
+		open.BackgroundColor3 = c
+		stroke.Color = c
+		title.TextColor3 = c
+
+		for _,v in ipairs(tabs:GetChildren()) do
+			if v:IsA("TextButton") then
+				v.TextColor3 = c
+			end
+		end
+	end
+
+	if espEnabled then
+		local c = rainbow()
+
+		for plr,highlight in pairs(espObjects) do
+			if highlight and highlight.Parent then
+				highlight.OutlineColor = c
+			else
+				espObjects[plr] = nil
+			end
+		end
+	end
+end)
+
+--------------------------------------------------
+-- OPEN / CLOSE
+--------------------------------------------------
+
+open.MouseButton1Click:Connect(function()
+	menu.Visible = not menu.Visible
+end)
+
+--------------------------------------------------
+-- MOBILE DRAG
+--------------------------------------------------
+
+local dragging = false
+local dragStart
+local startPos
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPos = menu.Position
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if not dragging then
+		return
+	end
+
+	if input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		local delta = input.Position - dragStart
+
+		menu.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = false
+	end
+end)
